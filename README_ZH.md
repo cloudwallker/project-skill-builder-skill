@@ -6,7 +6,7 @@
 
 ![需求界定、来源研究、合成、验证与手动刷新流程](docs/images/workflow.svg)
 
-Codex 负责沟通、检索与整合；Python 脚本负责包校验、项目文件快照和刷新时保护人工修改。这是面向软件项目的探索性工具，需要 Codex、Python 3.9+，以及用于公开检索的浏览或仓库工具；项目自身不提供搜索服务。
+Codex 负责澄清需求、研究公开 skills 和整合项目专用包；Python 脚本负责包校验、项目文件快照和刷新时保护人工修改。用于软件项目，需要 Codex、Python 3.9+，以及用于公开研究的浏览或仓库工具。
 
 ![project-skill-builder](docs/images/cartoon-infographic.png)
 

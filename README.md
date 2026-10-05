@@ -6,7 +6,7 @@ A Codex skill that clarifies a project's recurring task, researches public skill
 
 ![Requirements, research, composition, validation and manual refresh](docs/images/workflow.svg)
 
-The agent interviews and researches; small Python scripts validate bundles, hash selected project files, and protect manual edits during refresh. This is an exploratory tool for software projects. It requires Codex, Python 3.9+, and a browsing or repository tool for public research. It does not include a hosted catalog or search API.
+The agent clarifies requirements, researches public skills, and composes the project bundle. Python scripts validate bundles, hash selected project files, and protect manual edits during refresh. Use it in software projects with Codex, Python 3.9+, and a browsing or repository tool for public research.
 
 ![project-skill-builder](docs/images/cartoon-infographic.png)
 
