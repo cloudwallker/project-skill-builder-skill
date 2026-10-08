@@ -50,7 +50,7 @@ python tools/package_project.py --destination "release/project-skill-builder" --
 
 打包采用产品文件清单，排除工作目录、对话原文、设计过程和缓存。命令拒绝覆盖现有输出。打包不能代替密钥扫描；每次上传前仍需复查待上传文件、暂存区和实际将推送的提交。
 
-公开仓库：[cloudwallker/project-skill-builder](https://github.com/cloudwallker/project-skill-builder)。中英文仓库简介：
+公开仓库：[cloudwallker/project-skill-builder-skill](https://github.com/cloudwallker/project-skill-builder-skill)。中英文仓库简介：
 
 > Build project-specific Codex skills through clarification, public skill research, comparison and safe manual refresh. | 通过需求澄清、公开 skill 研究、比较与手动刷新，生成项目专用 Codex skill。
 
