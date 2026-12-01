@@ -51,3 +51,7 @@ python skills/project-skill-builder/scripts/validate_bundle.py validate skills/p
 ## 许可证
 
 [MIT](LICENSE)，© 2026 [cloudwallker](https://github.com/cloudwallker)。外部候选保留各自许可证，本仓库的许可不改变外部内容的授权。
+
+## 命令行用法
+
+在 CI 中使用 `project_snapshot.py compare --before old.json --after new.json --fail-on-change` 检查来源漂移。命令输出 JSON 差异，相同返回 0，存在变更返回 2，读取或校验失败返回 1。

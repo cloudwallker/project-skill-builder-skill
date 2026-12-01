@@ -130,6 +130,7 @@ def main(argv=None) -> int:
     compare = commands.add_parser("compare", help="Compare two snapshot JSON files")
     compare.add_argument("--before", type=Path, required=True)
     compare.add_argument("--after", type=Path, required=True)
+    compare.add_argument("--fail-on-change", action="store_true", help="Exit 2 when files differ")
     arguments = parser.parse_args(argv)
     try:
         if arguments.command == "snapshot":
@@ -144,6 +145,8 @@ def main(argv=None) -> int:
         print(json.dumps({"error": str(error)}, ensure_ascii=False))
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if arguments.command == "compare" and arguments.fail_on_change and any(result.values()):
+        return 2
     return 0
 
 
