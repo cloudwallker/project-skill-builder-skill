@@ -51,3 +51,7 @@ Static checks verify structure and recorded evidence, not the truth of a remote 
 ## License
 
 [MIT](LICENSE), © 2026 [cloudwallker](https://github.com/cloudwallker). External candidates retain their own licenses; this repository's license does not relicense them.
+
+## Command-line usage
+
+Use `project_snapshot.py compare --before old.json --after new.json --fail-on-change` in CI. The JSON diff is preserved. Exit codes are 0 for a match, 2 for drift and 1 for a file or schema error.
