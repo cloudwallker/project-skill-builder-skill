@@ -82,6 +82,21 @@ class ProjectSnapshotTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             snapshot_project(self.root, ["linked/data.txt"])
 
+    def test_manifest_cli_matches_explicit_selection_and_rejects_bad_shape(self):
+        self.write("图 表.txt", "sample")
+        manifest = self.root.parent / "files.json"
+        output = self.root.parent / "hashes.json"
+        args = [sys.executable, str(SCRIPTS / "project_snapshot.py"), "snapshot", "--root",
+                str(self.root), "--files-from", str(manifest), "--output", str(output)]
+        manifest.write_text(json.dumps(["图 表.txt"]), encoding="utf-8-sig")
+        subprocess.run(args, capture_output=True, check=True)
+        expected = snapshot_project(self.root, ["图 表.txt"])
+        self.assertEqual(json.loads(output.read_text(encoding="utf-8")), expected)
+        for invalid in [{}, [], ["../missing"], [42]]:
+            manifest.write_text(json.dumps(invalid), encoding="utf-8")
+            self.assertNotEqual(subprocess.run(args, capture_output=True).returncode, 0)
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), expected)
+
     def test_missing_file_does_not_produce_a_fake_hash(self):
         with self.assertRaises(FileNotFoundError):
             snapshot_project(self.root, ["missing.txt"])

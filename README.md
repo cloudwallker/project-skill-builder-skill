@@ -51,3 +51,9 @@ Static checks verify structure and recorded evidence, not the truth of a remote 
 ## License
 
 [MIT](LICENSE), © 2026 [cloudwallker](https://github.com/cloudwallker). External candidates retain their own licenses; this repository's license does not relicense them.
+
+Reuse a file selection across snapshots. Save relative names as a UTF-8 JSON array in `files.json`.
+
+```console
+python skills/project-skill-builder/scripts/project_snapshot.py snapshot --root . --files-from files.json --output snapshot.json
+```

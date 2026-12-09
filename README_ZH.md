@@ -51,3 +51,9 @@ python skills/project-skill-builder/scripts/validate_bundle.py validate skills/p
 ## 许可证
 
 [MIT](LICENSE)，© 2026 [cloudwallker](https://github.com/cloudwallker)。外部候选保留各自许可证，本仓库的许可不改变外部内容的授权。
+
+重复创建快照时，可用 UTF-8 JSON 数组保存选定文件的相对路径。
+
+```console
+python skills/project-skill-builder/scripts/project_snapshot.py snapshot --root . --files-from files.json --output snapshot.json
+```
