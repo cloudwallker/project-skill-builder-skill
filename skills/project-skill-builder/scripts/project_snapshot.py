@@ -125,7 +125,9 @@ def main(argv=None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     snapshot = commands.add_parser("snapshot", help="Hash only explicitly selected project files")
     snapshot.add_argument("--root", type=Path, required=True)
-    snapshot.add_argument("--files", nargs="+", required=True)
+    selection = snapshot.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--files", nargs="+")
+    selection.add_argument("--files-from", type=Path, metavar="JSON", help="Read a UTF-8 JSON array of relative file paths")
     snapshot.add_argument("--output", type=Path, required=True)
     compare = commands.add_parser("compare", help="Compare two snapshot JSON files")
     compare.add_argument("--before", type=Path, required=True)
@@ -133,7 +135,12 @@ def main(argv=None) -> int:
     arguments = parser.parse_args(argv)
     try:
         if arguments.command == "snapshot":
-            result = snapshot_project(arguments.root, arguments.files)
+            files = arguments.files
+            if arguments.files_from is not None:
+                files = json.loads(arguments.files_from.read_text(encoding="utf-8-sig"))
+                if not isinstance(files, list) or not files:
+                    raise ValueError("Selection must be a nonempty JSON array of relative paths")
+            result = snapshot_project(arguments.root, files)
             _reject_links(arguments.output.absolute())
             arguments.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         else:
