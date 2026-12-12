@@ -29,6 +29,20 @@ class ProjectSnapshotTests(unittest.TestCase):
         path.write_bytes(value.encode("utf-8"))
         return path
 
+    def test_duplicate_selection_reads_once_or_fails_before_writing(self):
+        from unittest.mock import patch
+        from project_snapshot import _sha256, main
+        target = self.write("sub/a", "one")
+        paths = ["sub/a", "sub\\a"]
+        with patch("project_snapshot._sha256", wraps=_sha256) as digest:
+            self.assertEqual(list(snapshot_project(self.root, paths)["files"]), ["sub/a"])
+            digest.assert_called_once()
+        out = self.write("result.json", "keep")
+        self.assertEqual(main(["snapshot", "--root", str(self.root), "--files", *paths,
+                               "--output", str(out), "--reject-duplicates"]), 1)
+        self.assertEqual(out.read_text(), "keep")
+        self.assertEqual(target.read_text(), "one")
+
     def test_drift_exit_status(self):
         from project_snapshot import main
         old = self.write("before.json", json.dumps({"schema_version": 1, "files": {}}))

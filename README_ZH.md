@@ -65,3 +65,5 @@ python skills/project-skill-builder/scripts/project_snapshot.py snapshot --root 
 ## 命令行用法
 
 在 CI 中使用 `project_snapshot.py compare --before old.json --after new.json --fail-on-change` 检查来源漂移。命令输出 JSON 差异，相同返回 0，存在变更返回 2，读取或校验失败返回 1。
+
+快照命令对重复的相对路径只读一次。两种斜杠等价，大小写仍区分。无论直接列出文件还是读入 JSON 清单，都可给 `snapshot` 加 `--reject-duplicates`，在发现重复路径时返回 1 并保留已有输出。

@@ -67,7 +67,7 @@ def _sensitive_path(relative: str) -> bool:
             or name.endswith((".pem", ".key", ".p12", ".pfx", ".jks", ".keystore")))
 
 
-def snapshot_project(root: Path, files: List[str]) -> dict:
+def snapshot_project(root: Path, files: List[str], reject_duplicates: bool = False) -> dict:
     """Return relative SHA-256 hashes; never enumerate the whole project.
 
     Sensitive path names are a conservative denylist, not a content security audit.
@@ -85,6 +85,10 @@ def snapshot_project(root: Path, files: List[str]) -> dict:
         relative = _relative_path(supplied)
         if _sensitive_path(relative):
             raise ValueError("Sensitive configuration or credential paths are not allowed")
+        if relative in hashes:
+            if reject_duplicates:
+                raise ValueError("Duplicate relative path in file selection")
+            continue
         target = project / relative
         _reject_links(target)
         resolved = target.resolve()
@@ -148,6 +152,8 @@ def main(argv=None) -> int:
     selection.add_argument("--files", nargs="+")
     selection.add_argument("--files-from", type=Path, metavar="JSON", help="Read a UTF-8 JSON array of relative file paths")
     snapshot.add_argument("--output", type=Path, required=True)
+    snapshot.add_argument("--reject-duplicates", action="store_true",
+                          help="Reject repeated paths after normalizing slash direction")
     compare = commands.add_parser("compare", help="Compare two snapshot JSON files")
     compare.add_argument("--before", type=Path, required=True)
     compare.add_argument("--after", type=Path, required=True)
@@ -161,7 +167,7 @@ def main(argv=None) -> int:
                 files = json.loads(arguments.files_from.read_text(encoding="utf-8-sig"))
                 if not isinstance(files, list) or not files:
                     raise ValueError("Selection must be a nonempty JSON array of relative paths")
-            result = snapshot_project(arguments.root, files)
+            result = snapshot_project(arguments.root, files, arguments.reject_duplicates)
             _reject_links(arguments.output.absolute())
             inputs = [arguments.root / name for name in result["files"]]
             if arguments.files_from is not None:
