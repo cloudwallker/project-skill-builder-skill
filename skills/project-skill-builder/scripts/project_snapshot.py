@@ -113,11 +113,30 @@ def _snapshot_files(snapshot: dict) -> Dict[str, str]:
     return normalized
 
 
-def compare_snapshots(before: dict, after: dict) -> dict:
+def compare_snapshots(before: dict, after: dict, detect_renames: bool = False) -> dict:
     old, new = _snapshot_files(before), _snapshot_files(after)
-    return {"added": sorted(set(new) - set(old)),
-            "changed": sorted(name for name in set(old) & set(new) if old[name] != new[name]),
-            "removed": sorted(set(old) - set(new))}
+    added, removed = set(new) - set(old), set(old) - set(new)
+    result = {"changed": sorted(name for name in set(old) & set(new) if old[name] != new[name])}
+    if detect_renames:
+        # A digest shared by multiple paths does not identify a single move.
+        def unique_paths(files):
+            paths = {}
+            for path, digest in files.items():
+                paths[digest] = path if digest not in paths else None
+            return paths
+
+        previous, current = unique_paths(old), unique_paths(new)
+        moves = []
+        for source in sorted(removed):
+            digest = old[source]
+            target = current.get(digest)
+            if previous[digest] == source and target in added:
+                moves.append({"from": source, "to": target})
+                added.remove(target)
+                removed.remove(source)
+        result["renamed"] = moves
+    result.update(added=sorted(added), removed=sorted(removed))
+    return result
 
 
 def main(argv=None) -> int:
@@ -132,6 +151,7 @@ def main(argv=None) -> int:
     compare = commands.add_parser("compare", help="Compare two snapshot JSON files")
     compare.add_argument("--before", type=Path, required=True)
     compare.add_argument("--after", type=Path, required=True)
+    compare.add_argument("--detect-renames", action="store_true", help="Pair unique, unchanged content across paths")
     arguments = parser.parse_args(argv)
     try:
         if arguments.command == "snapshot":
@@ -151,7 +171,7 @@ def main(argv=None) -> int:
         else:
             before = json.loads(arguments.before.read_text(encoding="utf-8-sig"))
             after = json.loads(arguments.after.read_text(encoding="utf-8-sig"))
-            result = compare_snapshots(before, after)
+            result = compare_snapshots(before, after, detect_renames=arguments.detect_renames)
     except (OSError, ValueError) as error:
         print(json.dumps({"error": str(error)}, ensure_ascii=False))
         return 1

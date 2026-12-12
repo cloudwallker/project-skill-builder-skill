@@ -61,6 +61,20 @@ class ProjectSnapshotTests(unittest.TestCase):
             self.assertEqual(source.read_bytes(), b"original")
             self.assertEqual(selection.read_bytes(), b'["file.txt"]')
 
+    def test_detects_only_unambiguous_content_moves_on_request(self):
+        old = {"schema_version": 1, "files": {"旧.txt": "a" * 64, "copy": "b" * 64,
+                                             "same": "b" * 64, "edit": "c" * 64}}
+        new = {"schema_version": 1, "files": {"新.txt": "a" * 64, "other": "b" * 64,
+                                             "same": "b" * 64, "edit": "d" * 64}}
+        self.assertNotIn("renamed", compare_snapshots(old, new))
+        before = self.write("old.json", json.dumps(old))
+        after = self.write("new.json", json.dumps(new))
+        result = subprocess.run([sys.executable, str(SCRIPTS / "project_snapshot.py"), "compare",
+                                 "--before", str(before), "--after", str(after), "--detect-renames"],
+                                capture_output=True, check=True, text=True)
+        self.assertEqual(json.loads(result.stdout), {"renamed": [{"from": "旧.txt", "to": "新.txt"}],
+                                                     "added": ["other"], "removed": ["copy"], "changed": ["edit"]})
+
     def test_compare_accepts_bom_from_windows_writers(self):
         path = self.write("before.json", '\ufeff{"schema_version":1,"files":{}}')
         result = subprocess.run([sys.executable, str(SCRIPTS / "project_snapshot.py"), "compare",
