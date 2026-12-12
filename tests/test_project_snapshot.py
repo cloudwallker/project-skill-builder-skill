@@ -29,6 +29,15 @@ class ProjectSnapshotTests(unittest.TestCase):
         path.write_bytes(value.encode("utf-8"))
         return path
 
+    def test_drift_exit_status(self):
+        from project_snapshot import main
+        old = self.write("before.json", json.dumps({"schema_version": 1, "files": {}}))
+        new = self.write("after.json", json.dumps({"schema_version": 1, "files": {"a": "0" * 64}}))
+        args = ["compare", "--before", str(old), "--after"]
+        self.assertEqual(main(args + [str(new)]), 0)
+        self.assertEqual(main(args + [str(new), "--fail-on-change"]), 2)
+        self.assertEqual(main(args + [str(old), "--fail-on-change"]), 0)
+
     def test_hashes_only_explicit_files_and_emits_relative_paths(self):
         self.write("README.md", "hello\n")
         self.write("src/main.py", "print('ok')\n")

@@ -61,3 +61,7 @@ python skills/project-skill-builder/scripts/project_snapshot.py snapshot --root 
 Choose a separate output file. The snapshot command rejects a destination that points to a selected source file or the selection manifest. The compare command also reads UTF-8 snapshots with a byte order mark.
 
 Use `compare --detect-renames` to pair removed and added paths when the SHA-256 digest occurs exactly once in each snapshot. Duplicates stay in the added and removed lists. Without the flag, the original three lists are preserved.
+
+## Command-line usage
+
+Use `project_snapshot.py compare --before old.json --after new.json --fail-on-change` in CI. The JSON diff is preserved. Exit codes are 0 for a match, 2 for drift and 1 for a file or schema error.
