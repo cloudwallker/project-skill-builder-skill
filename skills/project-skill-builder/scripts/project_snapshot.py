@@ -142,10 +142,15 @@ def main(argv=None) -> int:
                     raise ValueError("Selection must be a nonempty JSON array of relative paths")
             result = snapshot_project(arguments.root, files)
             _reject_links(arguments.output.absolute())
+            inputs = [arguments.root / name for name in result["files"]]
+            if arguments.files_from is not None:
+                inputs.append(arguments.files_from)
+            if arguments.output.exists() and any(arguments.output.samefile(item) for item in inputs):
+                raise ValueError("Snapshot output must not replace a selected file or selection manifest")
             arguments.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         else:
-            before = json.loads(arguments.before.read_text(encoding="utf-8"))
-            after = json.loads(arguments.after.read_text(encoding="utf-8"))
+            before = json.loads(arguments.before.read_text(encoding="utf-8-sig"))
+            after = json.loads(arguments.after.read_text(encoding="utf-8-sig"))
             result = compare_snapshots(before, after)
     except (OSError, ValueError) as error:
         print(json.dumps({"error": str(error)}, ensure_ascii=False))

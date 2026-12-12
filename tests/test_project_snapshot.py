@@ -49,6 +49,24 @@ class ProjectSnapshotTests(unittest.TestCase):
             "added": ["added.py"], "changed": ["README.md"], "removed": ["removed.py"]
         })
 
+    def test_snapshot_protects_inputs_and_manifest_from_overwrite(self):
+        source = self.write("file.txt", "original")
+        selection = self.write("selection.json", '["file.txt"]')
+        for output in (source, selection):
+            result = subprocess.run([sys.executable, str(SCRIPTS / "project_snapshot.py"),
+                                     "snapshot", "--root", str(self.root), "--files-from", str(selection),
+                                     "--output", str(output)], capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("must not replace", json.loads(result.stdout)["error"])
+            self.assertEqual(source.read_bytes(), b"original")
+            self.assertEqual(selection.read_bytes(), b'["file.txt"]')
+
+    def test_compare_accepts_bom_from_windows_writers(self):
+        path = self.write("before.json", '\ufeff{"schema_version":1,"files":{}}')
+        result = subprocess.run([sys.executable, str(SCRIPTS / "project_snapshot.py"), "compare",
+                                 "--before", str(path), "--after", str(path)], capture_output=True, check=True)
+        self.assertEqual(json.loads(result.stdout), {"added": [], "changed": [], "removed": []})
+
     def test_refuses_sensitive_paths_without_reading_them(self):
         for name in [".env", ".env.local", ".ssh/id_rsa", "credentials.json", "private.key", "secrets/token.txt",
                      ".codex/auth.json", ".npmrc", ".pypirc", ".git-credentials", ".docker/config.json"]:

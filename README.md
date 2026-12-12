@@ -57,3 +57,5 @@ Reuse a file selection across snapshots. Save relative names as a UTF-8 JSON arr
 ```console
 python skills/project-skill-builder/scripts/project_snapshot.py snapshot --root . --files-from files.json --output snapshot.json
 ```
+
+Choose a separate output file. The snapshot command rejects a destination that points to a selected source file or the selection manifest. The compare command also reads UTF-8 snapshots with a byte order mark.

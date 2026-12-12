@@ -57,3 +57,5 @@ python skills/project-skill-builder/scripts/validate_bundle.py validate skills/p
 ```console
 python skills/project-skill-builder/scripts/project_snapshot.py snapshot --root . --files-from files.json --output snapshot.json
 ```
+
+快照输出必须与所选源文件和清单分开，路径指向同一文件时会拒绝写入。比较命令支持带字节顺序标记的 UTF-8 快照。
