@@ -58,6 +58,38 @@ class ProjectSnapshotTests(unittest.TestCase):
             "added": ["added.py"], "changed": ["README.md"], "removed": ["removed.py"]
         })
 
+    def test_snapshot_protects_inputs_and_manifest_from_overwrite(self):
+        source = self.write("file.txt", "original")
+        selection = self.write("selection.json", '["file.txt"]')
+        for output in (source, selection):
+            result = subprocess.run([sys.executable, str(SCRIPTS / "project_snapshot.py"),
+                                     "snapshot", "--root", str(self.root), "--files-from", str(selection),
+                                     "--output", str(output)], capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("must not replace", json.loads(result.stdout)["error"])
+            self.assertEqual(source.read_bytes(), b"original")
+            self.assertEqual(selection.read_bytes(), b'["file.txt"]')
+
+    def test_detects_only_unambiguous_content_moves_on_request(self):
+        old = {"schema_version": 1, "files": {"旧.txt": "a" * 64, "copy": "b" * 64,
+                                             "same": "b" * 64, "edit": "c" * 64}}
+        new = {"schema_version": 1, "files": {"新.txt": "a" * 64, "other": "b" * 64,
+                                             "same": "b" * 64, "edit": "d" * 64}}
+        self.assertNotIn("renamed", compare_snapshots(old, new))
+        before = self.write("old.json", json.dumps(old))
+        after = self.write("new.json", json.dumps(new))
+        result = subprocess.run([sys.executable, str(SCRIPTS / "project_snapshot.py"), "compare",
+                                 "--before", str(before), "--after", str(after), "--detect-renames"],
+                                capture_output=True, check=True, text=True)
+        self.assertEqual(json.loads(result.stdout), {"renamed": [{"from": "旧.txt", "to": "新.txt"}],
+                                                     "added": ["other"], "removed": ["copy"], "changed": ["edit"]})
+
+    def test_compare_accepts_bom_from_windows_writers(self):
+        path = self.write("before.json", '\ufeff{"schema_version":1,"files":{}}')
+        result = subprocess.run([sys.executable, str(SCRIPTS / "project_snapshot.py"), "compare",
+                                 "--before", str(path), "--after", str(path)], capture_output=True, check=True)
+        self.assertEqual(json.loads(result.stdout), {"added": [], "changed": [], "removed": []})
+
     def test_refuses_sensitive_paths_without_reading_them(self):
         for name in [".env", ".env.local", ".ssh/id_rsa", "credentials.json", "private.key", "secrets/token.txt",
                      ".codex/auth.json", ".npmrc", ".pypirc", ".git-credentials", ".docker/config.json"]:
@@ -90,6 +122,21 @@ class ProjectSnapshotTests(unittest.TestCase):
             self.skipTest("该环境不能创建符号链接: " + str(error))
         with self.assertRaises(ValueError):
             snapshot_project(self.root, ["linked/data.txt"])
+
+    def test_manifest_cli_matches_explicit_selection_and_rejects_bad_shape(self):
+        self.write("图 表.txt", "sample")
+        manifest = self.root.parent / "files.json"
+        output = self.root.parent / "hashes.json"
+        args = [sys.executable, str(SCRIPTS / "project_snapshot.py"), "snapshot", "--root",
+                str(self.root), "--files-from", str(manifest), "--output", str(output)]
+        manifest.write_text(json.dumps(["图 表.txt"]), encoding="utf-8-sig")
+        subprocess.run(args, capture_output=True, check=True)
+        expected = snapshot_project(self.root, ["图 表.txt"])
+        self.assertEqual(json.loads(output.read_text(encoding="utf-8")), expected)
+        for invalid in [{}, [], ["../missing"], [42]]:
+            manifest.write_text(json.dumps(invalid), encoding="utf-8")
+            self.assertNotEqual(subprocess.run(args, capture_output=True).returncode, 0)
+            self.assertEqual(json.loads(output.read_text(encoding="utf-8")), expected)
 
     def test_missing_file_does_not_produce_a_fake_hash(self):
         with self.assertRaises(FileNotFoundError):

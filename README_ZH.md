@@ -52,6 +52,16 @@ python skills/project-skill-builder/scripts/validate_bundle.py validate skills/p
 
 [MIT](LICENSE)，© 2026 [cloudwallker](https://github.com/cloudwallker)。外部候选保留各自许可证，本仓库的许可不改变外部内容的授权。
 
+重复创建快照时，可用 UTF-8 JSON 数组保存选定文件的相对路径。
+
+```console
+python skills/project-skill-builder/scripts/project_snapshot.py snapshot --root . --files-from files.json --output snapshot.json
+```
+
+快照输出必须与所选源文件和清单分开，路径指向同一文件时会拒绝写入。比较命令支持带字节顺序标记的 UTF-8 快照。
+
+使用 `compare --detect-renames`，可将前后快照中各出现一次、内容哈希一致的删除和新增项配对为疑似重命名。内容重复时不猜测对应关系。不加参数时仍输出原来的三项列表。
+
 ## 命令行用法
 
 在 CI 中使用 `project_snapshot.py compare --before old.json --after new.json --fail-on-change` 检查来源漂移。命令输出 JSON 差异，相同返回 0，存在变更返回 2，读取或校验失败返回 1。

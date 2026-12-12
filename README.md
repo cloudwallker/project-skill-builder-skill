@@ -52,6 +52,16 @@ Static checks verify structure and recorded evidence, not the truth of a remote 
 
 [MIT](LICENSE), © 2026 [cloudwallker](https://github.com/cloudwallker). External candidates retain their own licenses; this repository's license does not relicense them.
 
+Reuse a file selection across snapshots. Save relative names as a UTF-8 JSON array in `files.json`.
+
+```console
+python skills/project-skill-builder/scripts/project_snapshot.py snapshot --root . --files-from files.json --output snapshot.json
+```
+
+Choose a separate output file. The snapshot command rejects a destination that points to a selected source file or the selection manifest. The compare command also reads UTF-8 snapshots with a byte order mark.
+
+Use `compare --detect-renames` to pair removed and added paths when the SHA-256 digest occurs exactly once in each snapshot. Duplicates stay in the added and removed lists. Without the flag, the original three lists are preserved.
+
 ## Command-line usage
 
 Use `project_snapshot.py compare --before old.json --after new.json --fail-on-change` in CI. The JSON diff is preserved. Exit codes are 0 for a match, 2 for drift and 1 for a file or schema error.
