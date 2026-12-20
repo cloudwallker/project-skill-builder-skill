@@ -29,6 +29,22 @@ class ProjectSnapshotTests(unittest.TestCase):
         path.write_bytes(value.encode("utf-8"))
         return path
 
+    def test_duplicate_content_uses_snapshot_only_and_validates_hashes(self):
+        from project_snapshot import copy_groups
+
+        for name in ("other", "a", "sub/b", "c"):
+            self.write(name, "unique" if name == "other" else "repeat")
+        snapshot = snapshot_project(self.root, ["other", "sub/b", "a", "c"])
+        (self.root / "c").unlink()
+        self.assertEqual(copy_groups(snapshot), [["a", "c", "sub/b"]])
+        source = self.write("snapshot.json", json.dumps(snapshot))
+        cmd = [sys.executable, str(SCRIPTS / "project_snapshot.py"), "duplicates", "--input", str(source)]
+        report = json.loads(subprocess.check_output(cmd))
+        self.assertEqual(report, {"groups": [["a", "c", "sub/b"]], "extra_copies": 2})
+        snapshot["files"]["a"] = "bad"
+        with self.assertRaises(ValueError):
+            copy_groups(snapshot)
+
     def test_duplicate_selection_reads_once_or_fails_before_writing(self):
         from unittest.mock import patch
         from project_snapshot import _sha256, main

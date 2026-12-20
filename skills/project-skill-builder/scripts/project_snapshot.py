@@ -143,6 +143,14 @@ def compare_snapshots(before: dict, after: dict, detect_renames: bool = False) -
     return result
 
 
+def copy_groups(snapshot):
+    """Identify redundant content in an existing selection without disk reads."""
+    groups = {}
+    for path, digest in sorted(_snapshot_files(snapshot).items()):
+        groups.setdefault(digest, []).append(path)
+    return [paths for paths in groups.values() if len(paths) > 1]
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -154,6 +162,8 @@ def main(argv=None) -> int:
     snapshot.add_argument("--output", type=Path, required=True)
     snapshot.add_argument("--reject-duplicates", action="store_true",
                           help="Reject repeated paths after normalizing slash direction")
+    duplicates = commands.add_parser("duplicates", help="Group paths with identical content in one snapshot")
+    duplicates.add_argument("--input", required=True, type=Path)
     compare = commands.add_parser("compare", help="Compare two snapshot JSON files")
     compare.add_argument("--before", type=Path, required=True)
     compare.add_argument("--after", type=Path, required=True)
@@ -175,6 +185,9 @@ def main(argv=None) -> int:
             if arguments.output.exists() and any(arguments.output.samefile(item) for item in inputs):
                 raise ValueError("Snapshot output must not replace a selected file or selection manifest")
             arguments.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        elif arguments.command == "duplicates":
+            groups = copy_groups(json.loads(arguments.input.read_text(encoding="utf-8-sig")))
+            result = {"groups": groups, "extra_copies": sum(len(group) - 1 for group in groups)}
         else:
             before = json.loads(arguments.before.read_text(encoding="utf-8-sig"))
             after = json.loads(arguments.after.read_text(encoding="utf-8-sig"))

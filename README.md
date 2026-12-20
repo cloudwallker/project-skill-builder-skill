@@ -67,3 +67,7 @@ Use `compare --detect-renames` to pair removed and added paths when the SHA-256 
 Use `project_snapshot.py compare --before old.json --after new.json --fail-on-change` in CI. The JSON diff is preserved. Exit codes are 0 for a match, 2 for drift and 1 for a file or schema error.
 
 Snapshot selections now hash each relative path once, treating backslashes as slashes while preserving case. Add `--reject-duplicates` to `snapshot` to flag repeated paths in either input format. It exits with code 1 and leaves the existing output intact.
+
+## Find duplicate content in a snapshot
+
+Use `python skills/project-skill-builder/scripts/project_snapshot.py duplicates --input snapshot.json` to find identical files in a saved selection. It reports path groups and the number of extra copies from recorded hashes alone. No project files are read or removed.
